@@ -1,0 +1,14 @@
+{
+  "name": "dead-air-dashboard",
+  "version": "1.0.0",
+  "description": "Ground station telemetry dashboard for Vega-7",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node test/run.js",
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.10"
+  }
+}
