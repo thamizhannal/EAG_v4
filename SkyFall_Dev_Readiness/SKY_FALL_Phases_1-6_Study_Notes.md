@@ -322,3 +322,187 @@ function check(frame, booster) {
   if (frame.altitude_km < MIN_ALT_KM) booster.fire();
 }
 ```
+
+# SKY FALL Phase 6: Containers (Notes)
+
+**The story:** The control service for Vega-7 runs in a container, `vega-control`, built from the image `vega-control:1.4.2`. The booster does not fire, and the image holds a token in plain text. You will read the running container, find the leak, build a clean image, and swap it in while the satellite is still falling.
+
+**Core lesson:** A container is a running copy of a frozen image. Anything secret that enters an image layer stays readable forever. So secrets go in at run time, and the image stays clean.
+
+---
+
+## 1. Why containers exist
+
+- Without containers, the same app can behave differently on two servers, because the difference lies in everything around the code (Node.js version, files, settings).
+- A **container** packs the program with everything it needs, so it runs the same way on every machine that has **Docker**.
+- A container is **isolated**: it sees only its own files and processes.
+- A container **shares the host's kernel**, so it starts in about a second and uses little memory. One server can run dozens.
+
+## 2. Image vs container
+
+| Thing | Example | Runs? |
+|---|---|---|
+| Image (frozen package) | `vega-control:1.4.2` | No |
+| Container (running copy) | `vega-control` | Yes |
+
+- **Image** = recipe plus measured ingredients in a box. It doesn't change.
+- **Container** = the meal cooking right now. If it burns, throw it away and start a new one from the same box.
+- In the name `vega-control:1.4.2`, the part before the colon is the **repository** and the part after is the **tag**.
+
+## 3. Layers and why secrets stay
+
+- Each Dockerfile instruction adds one **layer**. Layers are kept, so Docker can reuse unchanged ones.
+- `docker history <image>` prints the layers and the instruction behind each one.
+- An `ENV` line with a token creates a layer with size 0 B, but the text is still there.
+- **A layer is permanent.** If a later step deletes a file, the earlier layer still holds it. Anyone with the image can read it with `docker history` or `docker inspect`.
+- **Rule:** never write a secret into an image. Revoking the token makes the old value useless, but the image still needs a rebuild because it holds the old files too.
+
+## 4. The Dockerfile
+
+A Dockerfile is a text file of build steps, read top to bottom. The poisoned version of `vega-control:1.4.2` looked like this:
+
+```dockerfile
+FROM node:22
+WORKDIR /app
+ENV GS_API_TOKEN=tok_...
+COPY . .
+RUN npm ci --omit=dev
+CMD ["node","src/server.js"]
+```
+
+| Instruction | What it does |
+|---|---|
+| `FROM` | Picks the base image (`FROM node:22.11.0`) |
+| `WORKDIR` | Sets the working folder for later steps and the program |
+| `COPY` | Copies files from the build context into the image |
+| `RUN` | Runs a command while the image is built |
+| `ENV` | Stores a setting in the image (it can also store a secret, which is the bug) |
+| `USER` | Sets which user runs later steps and the program |
+| `HEALTHCHECK` | A command Docker runs to test whether the program works |
+| `CMD` | The program that starts when the container starts |
+
+**What's wrong with the old file:**
+- The token is in an `ENV` line, so it is baked into the image.
+- No `USER` line, so the program runs as **root**, the all-powerful account.
+- No `HEALTHCHECK`, so Docker cannot tell when the service is sick.
+- `node:22` follows any 22.x release, so two builds on different days can differ.
+
+**Care points:**
+- `COPY . .` copies everything in the folder, including files you forgot about.
+- `npm ci` needs `package.json` and `package-lock.json` already copied in, so a `COPY` step must come first.
+
+## 5. Build context and `.dockerignore`
+
+- `docker build` sends your folder (the **build context**) to the builder. `COPY` can only copy files that are in the context. A missing file gives a "not found" error.
+- A `.env` file in the context travels into the image with `COPY . .`.
+- **`.dockerignore`** lists paths to leave out of the context:
+
+```
+node_modules
+.git
+*.log
+```
+
+- `*` matches any characters. This file skips `node_modules`, `.git`, and every `.log` file.
+- It does **not** mention `.env`, so `.env` still travels. Add `.env` to the file.
+- After that, `COPY . .` skips it. A step that names it directly, such as `COPY .env .`, fails with "not found". That failure means the ignore rule works.
+
+## 6. Tags and why not `latest`
+
+- A **tag** is a label on an image: `vega-control:1.4.2` and `vega-control:1.4.3` are two versions in one repository.
+- With no tag, Docker uses `latest`. That label can move without notice, so you can't say which image was running.
+- A numbered tag stays on one image, so "1.4.3 is the clean build" stays true.
+- **Pin the base image.** `FROM node:22` follows the newest 22.x. `FROM node:22.11.0` names one exact version and gives the same result tomorrow.
+- Always give a full name and tag. `docker history vega-control` fails, because Docker adds `:latest` and no such image exists.
+
+## 7. Reading a running container
+
+| Command | What it shows |
+|---|---|
+| `docker ps` | Running containers (`-a` includes stopped ones) |
+| `docker images` | Images on this machine |
+| `docker history IMAGE` | Layers and the instruction behind each one |
+| `docker inspect NAME` | All settings as JSON (look at `Env`, `Image`, `State.Health`) |
+| `docker logs NAME` | What the program has written |
+| `docker exec NAME cat FILE` | Runs a command inside a running container |
+
+- `docker ps` showed `vega-control` with status `unhealthy`.
+- `docker logs` showed lines like "height check OFF" and "auto-booster DISABLED", from the old `monitor.js`.
+- `docker exec NAME cat /app/dashboard/src/monitor.js` proves the container runs the poisoned code.
+- `ps`, `logs`, `exec`, `history`, and `inspect` only read. They change nothing.
+
+## 8. Health checks
+
+- A process can run and still fail its job. A **health check** lets Docker test that.
+- Write `HEALTHCHECK` with a command. Docker runs it on a schedule (for example every 10 seconds).
+  - Exit code **0** = healthy. Exit code **1** = not healthy.
+- Status in `docker ps`:
+  - `starting`: the first seconds
+  - `healthy`: a check succeeded
+  - `unhealthy`: several checks failed
+  - nothing: no `HEALTHCHECK` is defined, so no one can tell if it works
+- For Vega, the check asks: is the auto-booster armed? The old service answered no, which is why it showed unhealthy.
+
+## 9. Secrets at run time
+
+- Give secrets to the container **when it starts**, as **environment variables**. Docker places them into that one running container only.
+- Two ways with `docker run`:
+
+| Flag | Example | Use |
+|---|---|---|
+| `-e` | `-e GS_API_TOKEN=tok_...` | One value typed on the command line |
+| `--env-file` | `--env-file .env` | Many values read from a file on the host |
+
+- The `.env` file stays on the host, outside the image. The image holds no secret, so it is safe to share. When the secret changes, start a new container with the new value. You don't need a new image.
+
+**Other useful `docker run` flags:**
+- `-d` runs in the background.
+- `--name` gives the container a name.
+- `-p 9000:8080` maps host port 9000 to container port 8080.
+- Docker refuses a second container on a port already in use, or with a name already taken.
+
+## 10. Rebuild and swap
+
+- **Don't fix a running container by hand.** A change inside a container lives only in that container. The next restart brings back the old files, and there's no record.
+- **The fix belongs in the source:** correct the Dockerfile and the context, build a new image, then start a new container from it. This is **rebuilding**.
+
+**Order matters, because the service is live:**
+1. Look at the old image and container. Change nothing.
+2. Fix the Dockerfile and `.dockerignore`.
+3. Build the new image with a new version tag. Read the warnings.
+4. Stop and remove the old container. (Docker won't remove a running container without a stop, or `rm -f`.)
+5. Start the new container with the same name and the secret passed at run time.
+6. Wait for status `healthy`.
+
+**Never remove the working container before the replacement image exists.**
+
+## 11. Phase 6 task (Docker simulator)
+
+- The widget is a simulated Docker, with the same commands, output, and rules as the real tool.
+- Goal: a new image `vega-control:1.4.3`, and a new container named `vega-control` that is running and healthy.
+- Checklist:
+  - Leak found (`docker history` or `docker inspect` on the old image)
+  - Image `vega-control:1.4.3` built
+  - No secret in `ENV` or `ARG`
+  - `.env` kept out of the image
+  - Runs as a non-root user
+  - `HEALTHCHECK` present
+  - Base image pinned to an exact version
+  - Old container stopped and removed
+  - New container runs from `1.4.3` with the token set at run time
+- A build fails only for a syntax error, a missing file, or a wrong base version. Each remaining problem prints a warning.
+- Cost: stopping the old container before a clean image exists costs 40 km, and the phase restarts.
+- Hints: three levels, 15 points each in mission mode.
+
+---
+
+## Key takeaways
+
+- An image is a permanent record. A secret in any layer stays readable.
+- Keep secrets out of the Dockerfile. Pass them with `-e` or `--env-file` at run time.
+- Keep the build context clean with `.dockerignore`. Put `.env` there.
+- Run as a non-root user.
+- Pin the base image and give every build a full version tag. Don't rely on `latest`.
+- Add a `HEALTHCHECK`, so Docker can tell a working service from a running process.
+- Fix the source, rebuild, and swap only after the new image exists.
+
