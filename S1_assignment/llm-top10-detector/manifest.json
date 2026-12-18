@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "LLM Top 10 Selection Scanner",
+  "version": "0.1.0",
+  "description": "Select text on any web page and check it for patterns linked to the OWASP Top 10 for LLM Applications.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Scan selected text for LLM risks"
+  }
+}

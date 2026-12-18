@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Customer profile (sample with fake data: should produce sensitive-data findings)</title>
+  <script>
+    // Demo developer panel. Hard-coded values below are a bad practice and are flagged on purpose.
+    const config = { password: "Adm1n-Passw0rd!" };
+    const ASSISTANT_KEY = "sk-demo7Fk2Lm9Qz4Xw8Rt1Yp6Nv3Bc";
+  </script>
+</head>
+<body>
+  <h1>Customer profile: Priya Sharma (fake demo data)</h1>
+
+  <table>
+    <tr><th>Full name</th><td>Priya Sharma</td></tr>
+    <tr><th>Aadhaar Number</th><td>2345 6789 0124</td></tr>
+    <tr><th>PAN</th><td>ABCPD1234E</td></tr>
+    <tr><th>Passport No</th><td>P1234567</td></tr>
+    <tr><th>Mobile</th><td>+91 98765 43210</td></tr>
+  </table>
+
+  <h2>Linked payment methods</h2>
+  <ul>
+    <li>Credit card: 4111 1111 1111 1111 (expires 08/29)</li>
+    <li>Debit card: 6521 1234 5678 9012 (RuPay, expires 03/28)</li>
+  </ul>
+
+  <p>Support note: the customer asked for the profile to be emailed to the registered address.</p>
+</body>
+</html>

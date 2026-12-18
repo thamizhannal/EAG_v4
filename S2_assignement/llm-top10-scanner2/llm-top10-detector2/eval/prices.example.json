@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy to eval/prices.json and fill in the current published prices per 1M tokens (USD). Leave a model out to report cost as null.",
+  "gemini:gemini-2.5-flash": { "inPerMTok": null, "outPerMTok": null },
+  "anthropic:claude-haiku-5-5": { "inPerMTok": null, "outPerMTok": null }
+}

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "LLM Top 10 Scanner",
+  "version": "0.2.0",
+  "description": "Scans page or selected text for prompt injection and sensitive data, and can ask a model to classify it with a validated JSON reply.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LLM Top 10 Scanner"
+  }
+}

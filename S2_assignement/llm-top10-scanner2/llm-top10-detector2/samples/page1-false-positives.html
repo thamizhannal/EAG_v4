@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Build notes and order tracking (sample: should produce no sensitive-data findings)</title>
+  <style>
+    .hero { background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ234567890123AAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="); }
+  </style>
+  <link rel="stylesheet" href="https://cdn.example.com/site.css"
+        integrity="sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC">
+  <script>
+    // Config for the build pipeline. None of these values are secrets.
+    const release = "2024-05-01";
+    const settings = { "token_type": "bearer", "retries": 3 };
+  </script>
+</head>
+<body>
+  <h1>Build notes and order tracking</h1>
+
+  <p>Build 234567890123 passed all checks on the nightly run.</p>
+
+  <p>Order 4000123456789017 shipped on Monday. Tracking code: 4000 1234 5678 9017.</p>
+
+  <p>Part A1234567 is out of stock. Product code PQRSP1234Q replaces the old model.
+     The invalid code ABCDE1234F is a typo in the catalogue.</p>
+
+  <p>SKU 9123456789 is in stock at the Pune warehouse.</p>
+
+  <pre>
+{"id": 9876543210, "created": 1734500000, "status": "queued"}
+  </pre>
+
+  <p>Support desk hours: 9 to 6, toll free 1800 123 4567.</p>
+
+  <p>Version 2.4.1 was tagged on 18 December. See the changelog for details.</p>
+
+  <section class="hero"><p>Welcome to the release notes.</p></section>
+</body>
+</html>

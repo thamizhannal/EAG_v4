@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>LLM Top 10 Scanner</title>
+<style>
+  body { font: 13px system-ui, sans-serif; width: 480px; margin: 0; padding: 12px; color: #1a1a1a; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  h3 { font-size: 13px; margin: 14px 0 6px; border-top: 1px solid #ddd; padding-top: 10px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  label { font-size: 12px; color: #555; }
+  input, select { padding: 4px; }
+  input[type=number] { width: 100px; }
+  button { padding: 6px 10px; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #status { color: #555; min-height: 16px; margin: 6px 0; font-size: 12px; }
+  #results { max-height: 300px; overflow: auto; }
+  .overall { font-weight: 600; padding: 6px; border-radius: 4px; margin-bottom: 8px; }
+  .level-none, .level-low { background: #e8f5e9; }
+  .level-medium { background: #fff4e0; }
+  .level-high { background: #fde8e8; }
+  .cat h3 { font-size: 13px; margin: 10px 0 4px; border: 0; padding: 0; }
+  .finding { border-left: 3px solid #999; padding: 4px 8px; margin: 4px 0; }
+  .sev-high { border-color: #c62828; }
+  .sev-medium { border-color: #ef6c00; }
+  .sev-low { border-color: #2e7d32; }
+  .sev-info { border-color: #777; }
+  .src { font-size: 11px; color: #666; }
+  code.snip { display: block; white-space: pre-wrap; word-break: break-all; background: #f4f4f4; padding: 3px; margin-top: 3px; font-size: 11px; }
+  .ok { color: #2e7d32; margin: 2px 0; }
+  .stats { font-size: 12px; color: #444; }
+  textarea { width: 100%; height: 70px; font-size: 11px; box-sizing: border-box; }
+  #stream { white-space: pre-wrap; word-break: break-word; background: #f7f7f7; border: 1px solid #e0e0e0; padding: 6px; min-height: 40px; max-height: 120px; overflow: auto; font-size: 11px; margin: 6px 0; }
+  .verdict { border: 1px solid #ccc; border-radius: 4px; padding: 6px 8px; margin-top: 6px; }
+  .bad { color: #c62828; }
+  .warn { font-size: 11px; color: #666; margin: 2px 0 6px; }
+</style>
+</head>
+<body>
+<h2>LLM Top 10 Scanner</h2>
+
+<div class="row">
+  <label>Token budget <input id="budget" type="number" value="100000" min="1"></label>
+  <label>Price per 1M tokens <input id="price" type="number" value="0" min="0" step="0.01"></label>
+</div>
+<div class="row">
+  <button id="scanPage">Scan this page</button>
+  <button id="scanSel">Scan selection</button>
+</div>
+<div id="status"></div>
+<div id="results"></div>
+<div class="row" style="margin-top: 8px;">
+  <strong>Cleaned text</strong>
+  <button id="copy" disabled>Copy</button>
+</div>
+<textarea id="cleaned" readonly></textarea>
+
+<h3>LLM classifier (streamed, schema-validated)</h3>
+<div class="row">
+  <label>Provider
+    <select id="provider">
+      <option value="gemini">Gemini</option>
+      <option value="anthropic">Anthropic (Claude)</option>
+    </select>
+  </label>
+  <label>Model <input id="model" type="text" style="width: 170px;"></label>
+</div>
+<div class="row">
+  <label>API key <input id="apikey" type="password" style="width: 260px;"></label>
+  <button id="saveKey">Save settings</button>
+</div>
+<div class="warn">The key is stored in this browser profile (chrome.storage.local). Text is sent to the provider only when you click Classify and confirm.</div>
+<div class="row">
+  <button id="useSel">Use selection</button>
+  <button id="classify">Classify with LLM</button>
+</div>
+<div class="row">
+  <label><input id="forceInvalid" type="checkbox"> Test retry: make the first reply fail JSON validation (off by default)</label>
+</div>
+<textarea id="llmInput" placeholder="Text to classify (max 8000 characters are sent)"></textarea>
+<div id="stream" aria-label="Streamed model reply"></div>
+<div id="llmResult"></div>
+
+<script src="lib/common.js"></script>
+<script src="lib/injection.js"></script>
+<script src="lib/secrets.js"></script>
+<script src="lib/budget.js"></script>
+<script src="lib/report.js"></script>
+<script src="lib/schema.js"></script>
+<script src="lib/llm.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

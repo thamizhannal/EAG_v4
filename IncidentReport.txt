@@ -1,0 +1,23 @@
+
+INCIDENT REPORT: Vega-7, Kaveri Ground Station
+
+TIMELINE
+At 02:39.23, the attacker logged in from 185.194.100.5 IP address
+At 03:12:39, the attacker poisoned git commit "21553c8" with forged autor named "Arjun Rao" 
+The attacker IP and break-in time identified with Python code
+The stolen token tok_f316c6e710603c40 revoked from Http request
+The poisoned commit 21553c8 and the last good commit aa3c571, the evidence was identifed from git history.
+The schedule was restored and the dashboard code 
+The clean image vega-control:1.4.3 runs. The last attack fails.
+
+ROOT CAUSE
+A service token for one engineer was stolen, and the attacker used it to act as that engineer. The poisoned commit then carried the engineer's name, because a Git author name is only text that anyone can set. The name in the commit did not prove who wrote it.
+
+FIX
+Revoked the token, restored the schedule file, restored the dashboard checks and rebuilt a clean image.
+
+PREVENTION
+A faster way to revoke a stolen token, a check that compares the author and the committer of every commit with the team's accounts, and a build that keeps secrets out of the image layers and passes them when the container starts.
+
+
+
